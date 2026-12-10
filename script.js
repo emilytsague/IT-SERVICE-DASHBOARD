@@ -4,10 +4,30 @@
 
 
 // Gespeicherte Tickets aus dem lokalen Browserspeicher laden
-let tickets = JSON.parse(
-    localStorage.getItem("tickets")
-) || [];
+const storageKey = "tickets";
+let tickets = loadTickets();
 
+function loadTickets() {
+    try {
+        const savedTickets = JSON.parse(localStorage.getItem(storageKey));
+
+        if (!Array.isArray(savedTickets)) {
+            return [];
+        }
+
+        return savedTickets.filter(ticket =>
+            ticket &&
+            typeof ticket.title === "string" &&
+            ["Hardware", "Software", "Netzwerk"].includes(ticket.category) &&
+            ["Niedrig", "Mittel", "Hoch"].includes(ticket.priority) &&
+            ["Offen", "In Bearbeitung", "Erledigt"].includes(ticket.status) &&
+            (ticket.createdAt == null || typeof ticket.createdAt === "string")
+        );
+    } catch (error) {
+        console.warn("Gespeicherte Tickets konnten nicht gelesen werden.", error);
+        return [];
+    }
+}
 
 // ==========================================
 // TICKET ERSTELLEN
@@ -200,50 +220,50 @@ function displayTickets() {
 
         ticketElement.innerHTML = `
 
-            <h3>
-                ${ticket.title}
-            </h3>
+            <h3></h3>
 
             <p>
                 Kategorie:
-                <strong>
-                    ${ticket.category}
-                </strong>
+                <strong></strong>
             </p>
 
             <p>
                 Priorität:
-                <span class="badge ${priorityClass}">
-                    ${ticket.priority}
+                <span class="badge priority ${priorityClass}">
+
                 </span>
             </p>
 
             <p>
                 Status:
-                <span class="badge ${statusClass}">
-                    ${ticket.status}
+                <span class="badge status ${statusClass}">
+
                 </span>
             </p>
 
             <p>
                 Erstellt am:
-                ${ticket.createdAt || "Unbekannt"}
+                <span class="created-at"></span>
             </p>
 
-            <button
-                onclick="changeStatus(${index})"
-            >
+            <button type="button" class="change-status">
                 Status ändern
             </button>
 
-            <button
-                onclick="deleteTicket(${index})"
-            >
+            <button type="button" class="delete-ticket">
                 Ticket löschen
             </button>
 
         `;
 
+
+        ticketElement.querySelector("h3").textContent = ticket.title;
+        ticketElement.querySelector("strong").textContent = ticket.category;
+        ticketElement.querySelector(".priority").textContent = ticket.priority;
+        ticketElement.querySelector(".status").textContent = ticket.status;
+        ticketElement.querySelector(".created-at").textContent = ticket.createdAt || "Unbekannt";
+        ticketElement.querySelector(".change-status").addEventListener("click", () => changeStatus(index));
+        ticketElement.querySelector(".delete-ticket").addEventListener("click", () => deleteTicket(index));
 
         ticketList.appendChild(ticketElement);
 
@@ -330,10 +350,12 @@ function deleteTicket(index) {
 
 function saveTickets() {
 
-    localStorage.setItem(
-        "tickets",
-        JSON.stringify(tickets)
-    );
+    try {
+        localStorage.setItem(storageKey, JSON.stringify(tickets));
+    } catch (error) {
+        console.warn("Tickets konnten nicht gespeichert werden.", error);
+        alert("Die Änderungen konnten nicht dauerhaft gespeichert werden.");
+    }
 }
 
 
